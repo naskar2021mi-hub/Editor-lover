@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>LUMORA — Pro Photo Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06080d;--bg2:#0b0e18;--surface:#0f1320;--card:#141928;--card2:#1a2035;
+  --gold:#d4a853;--gold2:#f0c96e;--gold-glow:rgba(212,168,83,0.15);
+  --red:#e05555;--teal:#3dd6c8;--purple:#9b6dff;
+  --text:#eef0f6;--muted:#4a5268;--muted2:#6b7590;
+  --border:rgba(255,255,255,0.05);--border2:rgba(255,255,255,0.09);
+}
+html{font-size:13px}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;height:100vh;overflow:hidden;display:flex;flex-direction:column;cursor:default}
+
+/* SCROLLBARS */
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--card2);border-radius:4px}
+
+/* ═══════════ TOP BAR ═══════════ */
+.topbar{
+  height:52px;background:rgba(6,8,13,0.95);
+  border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;padding:0 20px;gap:0;
+  flex-shrink:0;backdrop-filter:blur(20px);position:relative;z-index:100;
+}
+.logo{
+  font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:4px;
+  background:linear-gradient(135deg,var(--gold2) 0%,var(--gold) 50%,#ff9958 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-right:32px;flex-shrink:0;
+}
+.menu-items{display:flex;gap:2px;flex:1}
+.menu-item{
+  padding:6px 14px;border-radius:7px;font-size:12px;font-weight:600;
+  color:var(--muted2);cursor:pointer;letter-spacing:0.5px;transition:all 0.2s;
+}
+.menu-item:hover{color:var(--text);background:var(--card)}
+.menu-item.active{color:var(--text);background:var(--card)}
+.topbar-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.tb-btn{
+  height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--border2);
+  background:var(--surface);color:var(--muted2);font-family:'Syne',sans-serif;
+  font-size:11px;font-weight:600;cursor:pointer;transition:all 0.2s;letter-spacing:0.5px;
+  display:flex;align-items:center;gap:6px;
+}
+.tb-btn:hover{border-color:rgba(212,168,83,0.3);color:var(--gold);background:var(--card)}
+.tb-btn.primary{
+  background:linear-gradient(135deg,var(--gold) 0%,#e88c3a 100%);
+  border:none;color:#000;font-weight:800;
+  box-shadow:0 4px 20px rgba(212,168,83,0.35);
+}
+.tb-btn.primary:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(212,168,83,0.5)}
+.tb-btn.primary:active{transform:translateY(0)}
+.tb-badge{
+  width:7px;height:7px;border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),var(--purple));
+  flex-shrink:0;
+}
+
+/* ═══════════ MAIN LAYOUT ═══════════ */
+.main{display:flex;flex:1;overflow:hidden}
+
+/* ═══════════ LEFT TOOLBAR ═══════════ */
+.ltool{
+  width:60px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;
+  flex-shrink:0;
+}
+.lt-group{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
+.lt-sep{width:30px;height:1px;background:var(--border2);margin:6px 0}
+.lt-btn{
+  width:44px;height:44px;border-radius:11px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;transition:all 0.2s;position:relative;gap:3px;
+  color:var(--muted2);border:1px solid transparent;
+}
+.lt-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.lt-btn span{font-size:8px;font-family:'JetBrains Mono',monospace;opacity:0.6;letter-spacing:0.5px}
+.lt-btn:hover{background:var(--card);color:var(--text);border-color:var(--border2)}
+.lt-btn.active{
+  background:var(--gold-glow);color:var(--gold);
+  border-color:rgba(212,168,83,0.25);
+  box-shadow:0 0 20px rgba(212,168,83,0.12);
+}
+.lt-btn .tooltip{
+  position:absolute;left:54px;top:50%;transform:translateY(-50%);
+  background:var(--card2);color:var(--text);font-size:11px;font-weight:600;
+  padding:5px 10px;border-radius:7px;white-space:nowrap;pointer-events:none;
+  opacity:0;transition:opacity 0.15s;border:1px solid var(--border2);z-index:200;
+}
+.lt-btn:hover .tooltip{opacity:1}
+
+/* ═══════════ CANVAS AREA ═══════════ */
+.canvas-wrap{
+  flex:1;display:flex;flex-direction:column;background:var(--bg);
+  position:relative;overflow:hidden;
+}
+.canvas-toolbar{
+  height:44px;background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0;
+}
+.ct-label{font-size:10px;font-weight:600;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.ct-sep{width:1px;height:20px;background:var(--border2)}
+.ct-btn{
+  height:26px;padding:0 10px;border-radius:6px;
+  background:transparent;border:1px solid var(--border2);
+  color:var(--muted2);font-family:'Syne',sans-serif;font-size:11px;font-weight:600;
+  cursor:pointer;transition:all 0.2s;
+}
+.ct-btn:hover{background:var(--card);color:var(--text)}
+.ct-btn.on{background:var(--card2);color:var(--gold);border-color:rgba(212,168,83,0.2)}
+.zoom-display{
+  margin-left:auto;font-family:'JetBrains Mono',monospace;
+  font-size:11px;color:var(--muted2);
+}
+.canvas-stage{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+  background-image:
+    radial-gradient(circle at 20% 20%,rgba(61,214,200,0.03) 0%,transparent 50%),
+    radial-gradient(circle at 80% 80%,rgba(155,109,255,0.04) 0%,transparent 50%),
+    linear-gradient(rgba(255,255,255,0.012) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,0.012) 1px,transparent 1px);
+  background-size:100% 100%,100% 100%,28px 28px,28px 28px;
+}
+
+/* upload zone */
+.upload-zone{
+  width:420px;height:520px;border-radius:24px;
+  border:1.5px dashed rgba(212,168,83,0.2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+  cursor:pointer;transition:all 0.3s;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 50%,rgba(212,168,83,0.04) 0%,transparent 70%);
+  animation:pulseIn 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+@keyframes pulseIn{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:scale(1)}}
+.upload-zone:hover{
+  border-color:rgba(212,168,83,0.5);
+  background:radial-gradient(ellipse at 50% 50%,rgba(212,168,83,0.08) 0%,transparent 70%);
+  transform:scale(1.01);
+}
+.upload-zone.drag{border-color:var(--gold);background:rgba(212,168,83,0.06)}
+.upload-icon{
+  width:72px;height:72px;border-radius:20px;
+  background:linear-gradient(135deg,rgba(212,168,83,0.15),rgba(240,201,110,0.05));
+  border:1px solid rgba(212,168,83,0.2);
+  display:flex;align-items:center;justify-content:center;font-size:28px;
+  box-shadow:0 0 40px rgba(212,168,83,0.1);
+}
+.upload-title{font-size:18px;font-weight:800;color:var(--text);letter-spacing:0.5px}
+.upload-sub{font-size:12px;color:var(--muted2);text-align:center;line-height:1.6;max-width:260px}
+.upload-formats{
+  display:flex;gap:8px;
+}
+.fmt-tag{
+  padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;
+  background:var(--card);color:var(--muted2);border:1px solid var(--border2);
+  font-family:'JetBrains Mono',monospace;letter-spacing:1px;
+}
+#fileInput{display:none}
+
+/* photo canvas container */
+.photo-container{
+  position:relative;display:none;
+  animation:fadeIn 0.4s ease;
+}
+@keyframes fadeIn{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:scale(1)}}
+#mainCanvas{
+  display:block;border-radius:16px;
+  box-shadow:0 30px 80px rgba(0,0,0,0.7),0 0 0 1px rgba(255,255,255,0.06);
+  max-width:min(520px,70vw);max-height:min(600px,calc(100vh - 200px));
+  object-fit:contain;
+}
+/* before/after overlay canvas */
+#overlayCanvas{
+  position:absolute;top:0;left:0;
+  border-radius:16px;pointer-events:none;
+  opacity:0;transition:opacity 0.3s;
+}
+.compare-divider{
+  position:absolute;top:0;bottom:0;width:2px;
+  background:linear-gradient(180deg,transparent,var(--gold),transparent);
+  pointer-events:none;opacity:0;transition:opacity 0.3s;
+  box-shadow:0 0 12px var(--gold);
+}
+.compare-handle{
+  position:absolute;top:50%;left:-14px;transform:translateY(-50%);
+  width:28px;height:28px;border-radius:50%;
+  background:var(--gold);box-shadow:0 0 20px rgba(212,168,83,0.6);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;color:#000;font-weight:900;
+}
+
+/* filter badge */
+.filter-badge{
+  position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,0.7);backdrop-filter:blur(12px);
+  border:1px solid rgba(212,168,83,0.3);color:var(--gold);
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;
+  letter-spacing:3px;padding:7px 18px;border-radius:30px;
+  text-transform:uppercase;transition:all 0.3s;white-space:nowrap;
+  box-shadow:0 4px 20px rgba(0,0,0,0.5);
+}
+
+/* info strip */
+.info-strip{
+  position:absolute;top:14px;right:14px;
+  background:rgba(0,0,0,0.6);backdrop-filter:blur(10px);
+  border:1px solid var(--border2);border-radius:8px;
+  padding:6px 12px;font-family:'JetBrains Mono',monospace;
+  font-size:10px;color:var(--muted2);line-height:1.8;
+}
+
+/* cinematic bars */
+.cine-bar{
+  position:absolute;left:0;right:0;height:0;
+  background:rgba(0,0,0,0.85);transition:height 0.4s cubic-bezier(0.4,0,0.2,1);
+  border-radius:0;pointer-events:none;
+}
+.cine-bar.top{top:0;border-radius:16px 16px 0 0}
+.cine-bar.bot{bottom:0;border-radius:0 0 16px 16px}
+.cine-bar.active{height:38px}
+
+/* ═══════════ RIGHT PANEL ═══════════ */
+.rpanel{
+  width:288px;background:var(--surface);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;
+}
+.rtabs{
+  display:flex;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.rtab{
+  flex:1;height:42px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  color:var(--muted);cursor:pointer;transition:all 0.2s;position:relative;
+  border-bottom:2px solid transparent;
+}
+.rtab:hover{color:var(--text)}
+.rtab.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+.rpanel-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:22px}
+
+/* section */
+.psec-title{
+  font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px;
+}
+.psec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* PRESETS */
+.preset-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.preset-card{
+  border-radius:12px;overflow:hidden;cursor:pointer;
+  border:2px solid transparent;transition:all 0.25s;position:relative;
+}
+.preset-card:hover{transform:scale(1.05);border-color:rgba(255,255,255,0.15)}
+.preset-card.active{
+  border-color:var(--gold);
+  box-shadow:0 0 20px rgba(212,168,83,0.3),0 0 0 1px rgba(212,168,83,0.1);
+}
+.preset-thumb{
+  height:60px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;position:relative;overflow:hidden;
+}
+.preset-thumb::before{
+  content:'';position:absolute;inset:0;
+  background:inherit;opacity:0.6;
+}
+.pt-natural{background:radial-gradient(135deg,#ffd89b,#ff9a9e);background:linear-gradient(135deg,#c6926a,#e8b87a,#f0d5b0)}
+.pt-skin{background:linear-gradient(135deg,#ff9a9e,#fad0c4,#ffd1b3)}
+.pt-hdr{background:linear-gradient(135deg,#0f2027,#203a43,#2c5364)}
+.pt-cinema{background:linear-gradient(135deg,#1a0505,#3d1a0a,#8b4513)}
+.pt-portrait{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460)}
+.pt-golden{background:linear-gradient(135deg,#f7971e,#ffd200,#f7971e)}
+.pt-mono{background:linear-gradient(135deg,#2c2c2c,#555,#888)}
+.pt-teal{background:linear-gradient(135deg,#0f2027,#203a43,#2c5364)}
+.pt-fade{background:linear-gradient(135deg,#c9d6df,#e2ebf0,#c9d6df)}
+.preset-name{
+  background:var(--bg2);padding:5px 4px;
+  font-size:9.5px;font-weight:700;text-align:center;
+  color:var(--text);letter-spacing:0.5px;
+}
+
+/* SLIDERS */
+.slider-block{display:flex;flex-direction:column;gap:13px}
+.sl-row{display:flex;flex-direction:column;gap:7px}
+.sl-header{display:flex;align-items:center;justify-content:space-between}
+.sl-name{font-size:11.5px;color:rgba(255,255,255,0.55);font-weight:600}
+.sl-val{
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+  color:var(--gold);min-width:32px;text-align:right;
+}
+.sl-track{position:relative;height:20px;display:flex;align-items:center}
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:2px;
+  background:var(--card2);border-radius:4px;outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--gold2);cursor:pointer;
+  box-shadow:0 0 10px rgba(212,168,83,0.6),0 0 0 3px rgba(212,168,83,0.15);
+  transition:transform 0.15s,box-shadow 0.15s;
+}
+input[type=range]::-webkit-slider-thumb:hover{
+  transform:scale(1.3);box-shadow:0 0 16px rgba(212,168,83,0.8),0 0 0 4px rgba(212,168,83,0.2);
+}
+input[type=range]::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;border:none;
+  background:var(--gold2);cursor:pointer;
+  box-shadow:0 0 10px rgba(212,168,83,0.6);
+}
+
+/* ── COLOR GRADING ── */
+.lut-row{display:flex;gap:8px;flex-wrap:wrap}
+.lut-btn{
+  flex:1;min-width:70px;height:40px;border-radius:10px;cursor:pointer;
+  border:1.5px solid transparent;display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  transition:all 0.2s;color:rgba(255,255,255,0.8);
+}
+.lut-btn:hover{transform:scale(1.05)}
+.lut-btn.active{border-color:var(--gold);box-shadow:0 0 16px rgba(212,168,83,0.3)}
+.lut-warm{background:linear-gradient(135deg,#3d1a0a,#8b4513)}
+.lut-cool{background:linear-gradient(135deg,#0d1b2a,#1e3a5f)}
+.lut-teal{background:linear-gradient(135deg,#0a2a2a,#1a4a4a)}
+.lut-muted{background:linear-gradient(135deg,#1a1a2a,#2a2a3a)}
+
+/* tone wheel mini */
+.tone-row{display:flex;gap:10px;justify-content:space-around;margin-top:4px}
+.tone-item{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tone-wheel{
+  width:58px;height:58px;border-radius:50%;cursor:pointer;
+  border:2px solid rgba(255,255,255,0.07);
+  position:relative;transition:transform 0.2s,border-color 0.2s;
+}
+.tone-wheel:hover{transform:scale(1.1);border-color:rgba(255,255,255,0.2)}
+.tw-shadows{background:conic-gradient(from 0deg,#0a0a1e,#1a1a3e,#0e0e1e,#060616)}
+.tw-mids{background:conic-gradient(from 0deg,#1e3a5f,#2d5a8e,#1a3359,#152c4f)}
+.tw-highs{background:conic-gradient(from 0deg,#c8a45a,#e8c56d,#d4a853,#b89040)}
+.tw-dot{
+  position:absolute;width:10px;height:10px;border-radius:50%;
+  background:#fff;box-shadow:0 0 6px rgba(255,255,255,0.9);
+  transition:all 0.3s;
+}
+.tone-label{font-size:9px;color:var(--muted2);font-weight:600;letter-spacing:1px;text-transform:uppercase}
+
+/* ── SKIN TAB ── */
+.skin-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.skin-card{
+  border-radius:12px;padding:12px;background:var(--card);
+  border:1px solid var(--border);cursor:pointer;transition:all 0.2s;
+  display:flex;flex-direction:column;gap:6px;
+}
+.skin-card:hover{border-color:var(--border2);background:var(--card2)}
+.skin-card.active{border-color:rgba(212,168,83,0.3);background:rgba(212,168,83,0.05)}
+.sc-icon{font-size:20px}
+.sc-name{font-size:11px;font-weight:700;color:var(--text)}
+.sc-desc{font-size:10px;color:var(--muted2);line-height:1.5}
+
+/* ── HISTOGRAM ── */
+.histogram{
+  height:60px;background:var(--card);border-radius:10px;
+  border:1px solid var(--border);overflow:hidden;position:relative;
+  display:flex;align-items:flex-end;padding:4px;gap:1px;
+}
+.hist-bar{flex:1;border-radius:2px 2px 0 0;min-height:2px;transition:height 0.4s ease}
+.hist-r{background:rgba(220,80,80,0.7)}
+.hist-g{background:rgba(80,180,80,0.7)}
+.hist-b{background:rgba(80,120,220,0.7)}
+
+/* ── BOTTOM FILM STRIP ── */
+.filmstrip{
+  height:80px;background:var(--bg2);border-top:1px solid var(--border);
+  display:flex;align-items:center;padding:0 16px;gap:10px;
+  overflow-x:auto;flex-shrink:0;
+}
+.filmstrip::-webkit-scrollbar{height:2px}
+.film-thumb{
+  min-width:58px;height:58px;border-radius:10px;
+  background:var(--card);border:2px solid transparent;cursor:pointer;
+  transition:all 0.2s;display:flex;align-items:center;justify-content:center;
+  font-size:22px;overflow:hidden;flex-shrink:0;position:relative;
+}
+.film-thumb:hover{border-color:rgba(255,255,255,0.15);transform:scale(1.06)}
+.film-thumb.current{border-color:var(--gold);box-shadow:0 0 14px rgba(212,168,83,0.35)}
+.film-thumb canvas{width:100%;height:100%;object-fit:cover;display:block}
+.film-add{
+  min-width:58px;height:58px;border-radius:10px;
+  background:transparent;border:1.5px dashed rgba(212,168,83,0.2);
+  cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;
+  font-size:24px;color:rgba(212,168,83,0.4);flex-shrink:0;
+}
+.film-add:hover{border-color:rgba(212,168,83,0.5);color:var(--gold);background:rgba(212,168,83,0.05)}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:linear-gradient(135deg,var(--card2),var(--card));
+  border:1px solid rgba(212,168,83,0.3);color:var(--text);
+  font-size:12px;font-weight:700;padding:11px 22px;border-radius:30px;
+  opacity:0;transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  pointer-events:none;z-index:9999;letter-spacing:0.5px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.6),0 0 0 1px rgba(255,255,255,0.04);
+  display:flex;align-items:center;gap:8px;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast .ti{font-size:16px}
+
+/* ── LOADING OVERLAY ── */
+.loading-overlay{
+  position:fixed;inset:0;background:rgba(6,8,13,0.9);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;z-index:9998;opacity:0;pointer-events:none;transition:opacity 0.3s;
+}
+.loading-overlay.show{opacity:1;pointer-events:all}
+.loader-ring{
+  width:48px;height:48px;border-radius:50%;
+  border:3px solid var(--card2);border-top-color:var(--gold);
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-text{font-size:12px;color:var(--muted2);font-weight:600;letter-spacing:2px}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .ltool{display:none}
+  .rpanel{width:240px}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">LUMORA</div>
+  <div class="menu-items">
+    <div class="menu-item active">Edit</div>
+    <div class="menu-item">Retouch</div>
+    <div class="menu-item">Export</div>
+    <div class="menu-item">Batch</div>
+  </div>
+  <div class="topbar-right">
+    <button class="tb-btn" onclick="triggerUndo()">↩ Undo</button>
+    <button class="tb-btn" onclick="resetAll()">↺ Reset</button>
+    <div class="tb-badge"></div>
+    <button class="tb-btn" id="compareBtn" onclick="toggleCompare()">⇆ Compare</button>
+    <button class="tb-btn primary" onclick="exportImage()">⬇ Export HD</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT TOOLS -->
+  <div class="ltool">
+    <div class="lt-group">
+      <div class="lt-btn active" onclick="setTool(this,'Cursor')">
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 9-7 2-4 7z"/></svg>
+        <span>SEL</span>
+        <div class="tooltip">Select</div>
+      </div>
+      <div class="lt-btn" onclick="setTool(this,'Crop')">
+        <svg viewBox="0 0 24 24"><path d="M6 2v14h14M2 6h14v14"/></svg>
+        <span>CRP</span>
+        <div class="tooltip">Crop</div>
+      </div>
+      <div class="lt-btn" onclick="setTool(this,'Heal')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <span>HEL</span>
+        <div class="tooltip">Heal</div>
+      </div>
+    </div>
+    <div class="lt-sep"></div>
+    <div class="lt-group">
+      <div class="lt-btn" onclick="setTool(this,'Brush')">
+        <svg viewBox="0 0 24 24"><path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 0 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1 1 2.48 1 3.51.5a3.02 3.02 0 0 0 1.5-2.54c0-1.67-1.35-3-3.01-3"/></svg>
+        <span>BRH</span>
+        <div class="tooltip">Brush</div>
+      </div>
+      <div class="lt-btn" onclick="setTool(this,'Dodge')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+        <span>DDG</span>
+        <div class="tooltip">Dodge/Burn</div>
+      </div>
+    </div>
+    <div class="lt-sep"></div>
+    <div class="lt-group">
+      <div class="lt-btn" onclick="setTool(this,'Vignette')">
+        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="8"/><ellipse cx="12" cy="12" rx="5" ry="4" style="opacity:0.5"/></svg>
+        <span>VGN</span>
+        <div class="tooltip">Vignette</div>
+      </div>
+      <div class="lt-btn" onclick="setTool(this,'Gradient')">
+        <svg viewBox="0 0 24 24"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#fff;stop-opacity:0.2"/><stop offset="100%" style="stop-color:#fff;stop-opacity:0.8"/></linearGradient></defs><rect x="3" y="3" width="18" height="18" rx="3" fill="url(#g)" stroke="currentColor"/></svg>
+        <span>GRD</span>
+        <div class="tooltip">Gradient</div>
+      </div>
+    </div>
+    <div class="lt-sep" style="margin-top:auto;margin-bottom:0"></div>
+    <div class="lt-group" style="margin-top:auto">
+      <div class="lt-btn" onclick="zoomIn()">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35M8 11h6M11 8v6"/></svg>
+        <div class="tooltip">Zoom In</div>
+      </div>
+      <div class="lt-btn" onclick="zoomOut()">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35M8 11h6"/></svg>
+        <div class="tooltip">Zoom Out</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANVAS AREA -->
+  <div class="canvas-wrap">
+    <div class="canvas-toolbar">
+      <span class="ct-label" id="filenameLbl">No File</span>
+      <div class="ct-sep"></div>
+      <button class="ct-btn on" id="cineBtn" onclick="toggleCinema()">Cinematic Bars</button>
+      <button class="ct-btn" id="gridBtn" onclick="toggleGrid()">Grid</button>
+      <button class="ct-btn" id="histBtn" onclick="toggleHistogram()">Histogram</button>
+      <span class="zoom-display" id="zoomLbl">100%</span>
+    </div>
+
+    <div class="canvas-stage" id="canvasStage">
+      <!-- UPLOAD ZONE -->
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📷</div>
+        <div class="upload-title">Drop your photo here</div>
+        <div class="upload-sub">Drag & drop or click to upload.<br/>Supports JPG, PNG, WEBP, HEIC</div>
+        <div class="upload-formats">
+          <div class="fmt-tag">JPG</div>
+          <div class="fmt-tag">PNG</div>
+          <div class="fmt-tag">WEBP</div>
+          <div class="fmt-tag">RAW</div>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*"/>
+
+      <!-- PHOTO CONTAINER -->
+      <div class="photo-container" id="photoContainer">
+        <canvas id="mainCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
+        <div class="compare-divider" id="compareDivider">
+          <div class="compare-handle">◁▷</div>
+        </div>
+        <div class="cine-bar top active" id="cineTop"></div>
+        <div class="cine-bar bot active" id="cineBot"></div>
+        <div class="filter-badge" id="filterBadge">✦ CINEMATIC</div>
+        <div class="info-strip" id="infoStrip">W: —&nbsp;&nbsp;H: —</div>
+      </div>
+    </div>
+
+    <!-- FILM STRIP -->
+    <div class="filmstrip" id="filmstrip">
+      <div class="film-add" onclick="document.getElementById('fileInput').click()" title="Add photo">＋</div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="rpanel">
+    <div class="rtabs">
+      <div class="rtab active" onclick="switchTab(this,'presets')">Presets</div>
+      <div class="rtab" onclick="switchTab(this,'adjust')">Adjust</div>
+      <div class="rtab" onclick="switchTab(this,'color')">Color</div>
+      <div class="rtab" onclick="switchTab(this,'skin')">Skin</div>
+    </div>
+
+    <div class="rpanel-body" id="rpanelBody">
+      <!-- PRESETS TAB -->
+      <div id="tab-presets">
+        <div class="psec-title">Presets</div>
+        <div class="preset-grid">
+          <div class="preset-card" onclick="applyPreset(this,'Natural')">
+            <div class="preset-thumb pt-natural">🌿</div>
+            <div class="preset-name">Natural</div>
+          </div>
+          <div class="preset-card active" onclick="applyPreset(this,'Cinematic')">
+            <div class="preset-thumb pt-cinema">🎬</div>
+            <div class="preset-name">Cinematic</div>
+          </div>
+          <div class="preset-card" onclick="applyPreset(this,'Skin Glow')">
+            <div class="preset-thumb pt-skin">🌸</div>
+            <div class="preset-name">Skin Glow</div>
+          </div>
+          <div class="preset-card" onclick="applyPreset(this,'HDR')">
+            <div class="preset-thumb pt-hdr">⚡</div>
+            <div class="preset-name">HDR</div>
+          </div>
+          <div class="preset-card" onclick="applyPreset(this,'Portrait')">
+            <div class="preset-thumb pt-portrait">📸</div>
+            <div class="preset-name">Portrait</div>
+          </div>
+          <div class="preset-card" onclick="applyPreset(this,'Golden Hr')">
+            <div class="preset-thumb pt-golden">🌅</div>
+            <div class="preset-name">Golden Hr</div>
+          </div>
+          <div class="preset-card" onclick="applyPreset(this,'Mono Noir')">
+            <div class="preset-thumb pt-mono">🖤</div>
+            <div class="preset-name">Mono Noir</div>
+          </div>
+          <div class="preset-card" onclick="applyPreset(this,'Teal&Orange')">
+            <div class="preset-thumb pt-teal">🌊</div>
+            <div class="preset-name">Teal/Orng</div>
+          </div>
+          <div class="preset-card" onclick="applyPreset(this,'Faded')">
+            <div class="preset-thumb pt-fade">☁️</div>
+            <div class="preset-name">Faded</div>
+          </div>
+        </div>
+
+        <div class="psec-title" style="margin-top:16px">Histogram</div>
+        <div class="histogram" id="histogram">
+          <!-- bars generated by JS -->
+        </div>
+      </div>
+
+      <!-- ADJUST TAB -->
+      <div id="tab-adjust" style="display:none">
+        <div class="psec-title">Light</div>
+        <div class="slider-block">
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Exposure</span><span class="sl-val" id="lv-exp">0</span></div>
+            <input type="range" min="-100" max="100" value="0" id="s-exp" oninput="onSlider('exp',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Brightness</span><span class="sl-val" id="lv-brt">+18</span></div>
+            <input type="range" min="-100" max="100" value="18" id="s-brt" oninput="onSlider('brt',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Contrast</span><span class="sl-val" id="lv-cnt">+30</span></div>
+            <input type="range" min="-100" max="100" value="30" id="s-cnt" oninput="onSlider('cnt',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Highlights</span><span class="sl-val" id="lv-hlt">-20</span></div>
+            <input type="range" min="-100" max="100" value="-20" id="s-hlt" oninput="onSlider('hlt',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Shadows</span><span class="sl-val" id="lv-shd">+15</span></div>
+            <input type="range" min="-100" max="100" value="15" id="s-shd" oninput="onSlider('shd',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Clarity</span><span class="sl-val" id="lv-clr">+25</span></div>
+            <input type="range" min="-100" max="100" value="25" id="s-clr" oninput="onSlider('clr',this)"/>
+          </div>
+        </div>
+
+        <div class="psec-title" style="margin-top:16px">Color</div>
+        <div class="slider-block">
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Temperature</span><span class="sl-val" id="lv-tmp">+10</span></div>
+            <input type="range" min="-100" max="100" value="10" id="s-tmp" oninput="onSlider('tmp',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Saturation</span><span class="sl-val" id="lv-sat">+18</span></div>
+            <input type="range" min="-100" max="100" value="18" id="s-sat" oninput="onSlider('sat',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Vibrance</span><span class="sl-val" id="lv-vib">+22</span></div>
+            <input type="range" min="-100" max="100" value="22" id="s-vib" oninput="onSlider('vib',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Tint</span><span class="sl-val" id="lv-tnt">0</span></div>
+            <input type="range" min="-100" max="100" value="0" id="s-tnt" oninput="onSlider('tnt',this)"/>
+          </div>
+        </div>
+
+        <div class="psec-title" style="margin-top:16px">Lens</div>
+        <div class="slider-block">
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Vignette</span><span class="sl-val" id="lv-vgn">35</span></div>
+            <input type="range" min="0" max="100" value="35" id="s-vgn" oninput="onSlider('vgn',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Blur (BG)</span><span class="sl-val" id="lv-blr">0</span></div>
+            <input type="range" min="0" max="20" value="0" id="s-blr" oninput="onSlider('blr',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Grain</span><span class="sl-val" id="lv-grn">18</span></div>
+            <input type="range" min="0" max="100" value="18" id="s-grn" oninput="onSlider('grn',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Sharpen</span><span class="sl-val" id="lv-shp">+20</span></div>
+            <input type="range" min="-100" max="100" value="20" id="s-shp" oninput="onSlider('shp',this)"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLOR TAB -->
+      <div id="tab-color" style="display:none">
+        <div class="psec-title">LUT Style</div>
+        <div class="lut-row">
+          <div class="lut-btn lut-warm active" onclick="applyLUT(this,'warm')">WARM</div>
+          <div class="lut-btn lut-cool" onclick="applyLUT(this,'cool')">COOL</div>
+        </div>
+        <div class="lut-row" style="margin-top:8px">
+          <div class="lut-btn lut-teal" onclick="applyLUT(this,'teal')">TEAL</div>
+          <div class="lut-btn lut-muted" onclick="applyLUT(this,'muted')">MUTED</div>
+        </div>
+
+        <div class="psec-title" style="margin-top:18px">Tone Wheels</div>
+        <div class="tone-row">
+          <div class="tone-item">
+            <div class="tone-wheel tw-shadows" id="tw-s" onclick="nudgeTone('s')">
+              <div class="tw-dot" style="top:38%;left:44%"></div>
+            </div>
+            <div class="tone-label">Shadows</div>
+          </div>
+          <div class="tone-item">
+            <div class="tone-wheel tw-mids" id="tw-m" onclick="nudgeTone('m')">
+              <div class="tw-dot" style="top:50%;left:58%"></div>
+            </div>
+            <div class="tone-label">Midtones</div>
+          </div>
+          <div class="tone-item">
+            <div class="tone-wheel tw-highs" id="tw-h" onclick="nudgeTone('h')">
+              <div class="tw-dot" style="top:40%;left:62%"></div>
+            </div>
+            <div class="tone-label">Highlights</div>
+          </div>
+        </div>
+
+        <div class="psec-title" style="margin-top:18px">HSL</div>
+        <div class="slider-block">
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Hue Shift</span><span class="sl-val" id="lv-hue">0</span></div>
+            <input type="range" min="-180" max="180" value="0" id="s-hue" oninput="onSlider('hue',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Luminance</span><span class="sl-val" id="lv-lum">0</span></div>
+            <input type="range" min="-100" max="100" value="0" id="s-lum" oninput="onSlider('lum',this)"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- SKIN TAB -->
+      <div id="tab-skin" style="display:none">
+        <div class="psec-title">Skin Enhancement</div>
+        <div class="skin-grid">
+          <div class="skin-card active" onclick="setSkin(this,'smooth')">
+            <div class="sc-icon">✨</div>
+            <div class="sc-name">Smooth</div>
+            <div class="sc-desc">Pore reduction & softening</div>
+          </div>
+          <div class="skin-card" onclick="setSkin(this,'glow')">
+            <div class="sc-icon">🌟</div>
+            <div class="sc-name">Glow</div>
+            <div class="sc-desc">Dewy skin effect</div>
+          </div>
+          <div class="skin-card" onclick="setSkin(this,'tone')">
+            <div class="sc-icon">🎨</div>
+            <div class="sc-name">Tone Even</div>
+            <div class="sc-desc">Even skin colour</div>
+          </div>
+          <div class="skin-card" onclick="setSkin(this,'blemish')">
+            <div class="sc-icon">💎</div>
+            <div class="sc-name">Blemish</div>
+            <div class="sc-desc">Spot removal AI</div>
+          </div>
+        </div>
+
+        <div class="psec-title" style="margin-top:16px">Intensity</div>
+        <div class="slider-block">
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Smoothing</span><span class="sl-val" id="lv-sm">65</span></div>
+            <input type="range" min="0" max="100" value="65" id="s-sm" oninput="onSlider('sm',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Brightness</span><span class="sl-val" id="lv-sb">+12</span></div>
+            <input type="range" min="-50" max="50" value="12" id="s-sb" oninput="onSlider('sb',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Warmth</span><span class="sl-val" id="lv-sw">+20</span></div>
+            <input type="range" min="-50" max="50" value="20" id="s-sw" oninput="onSlider('sw',this)"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">Blush</span><span class="sl-val" id="lv-bl">15</span></div>
+            <input type="range" min="0" max="100" value="15" id="s-bl" oninput="onSlider('bl',this)"/>
+          </div>
+        </div>
+
+        <div class="psec-title" style="margin-top:16px">Portrait Mode</div>
+        <div class="slider-block">
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">BG Blur</span><span class="sl-val" id="lv-pb">0</span></div>
+            <input type="range" min="0" max="20" value="0" id="s-pb" oninput="onSlider('blr',this); document.getElementById('lv-pb').textContent=this.value"/>
+          </div>
+          <div class="sl-row">
+            <div class="sl-header"><span class="sl-name">BG Darken</span><span class="sl-val" id="lv-bd">0</span></div>
+            <input type="range" min="0" max="100" value="0" id="s-bd" oninput="onSlider('bd',this)"/>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loader-ring"></div>
+  <div class="loader-text">PROCESSING</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="ti" id="toastIcon">✓</span><span id="toastMsg"></span></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+const state = {
+  originalImage: null,
+  filename: '',
+  zoom: 1,
+  compareMode: false,
+  cinemaMode: true,
+  gridMode: false,
+  filters: {
+    brightness: 1.18, contrast: 1.3, saturation: 1.18,
+    hue: 0, sepia: 0, grayscale: 0,
+    blur: 0, grain: 18, vignette: 35,
+    temperature: 10, vibrance: 22,
+    highlights: -20, shadows: 15,
+    exposure: 0, clarity: 25,
+    sharpen: 20, tint: 0, lum: 0, hue2: 0,
+    bd: 0,
+  },
+  currentPreset: 'Cinematic',
+  currentLUT: 'warm',
+  history: [],
+};
+
+// Preset definitions
+const PRESETS = {
+  Natural:     {brightness:1.05,contrast:1.1,saturation:1.1,sepia:0,grayscale:0,temperature:5,grain:8,vignette:10},
+  Cinematic:   {brightness:1.18,contrast:1.3,saturation:1.18,sepia:0.08,grayscale:0,temperature:10,grain:18,vignette:35},
+  'Skin Glow': {brightness:1.25,contrast:1.15,saturation:1.3,sepia:0.06,grayscale:0,temperature:15,grain:5,vignette:20},
+  HDR:         {brightness:1.1,contrast:1.5,saturation:1.4,sepia:0,grayscale:0,temperature:0,grain:10,vignette:30},
+  Portrait:    {brightness:1.2,contrast:1.25,saturation:1.15,sepia:0.04,grayscale:0,temperature:8,grain:12,vignette:45},
+  'Golden Hr': {brightness:1.3,contrast:1.2,saturation:1.35,sepia:0.18,grayscale:0,temperature:25,grain:15,vignette:25},
+  'Mono Noir': {brightness:1.15,contrast:1.5,saturation:0,sepia:0,grayscale:1,temperature:0,grain:30,vignette:50},
+  'Teal&Orange':{brightness:1.1,contrast:1.3,saturation:1.25,sepia:0.05,grayscale:0,temperature:-5,grain:12,vignette:35},
+  Faded:       {brightness:1.2,contrast:0.85,saturation:0.75,sepia:0.12,grayscale:0,temperature:5,grain:20,vignette:15},
+};
+
+// ═══════════════════════════════════════════════
+// CANVAS SETUP
+// ═══════════════════════════════════════════════
+const mainCanvas = document.getElementById('mainCanvas');
+const overlayCanvas = document.getElementById('overlayCanvas');
+const ctx = mainCanvas.getContext('2d',{willReadFrequently:true});
+const octx = overlayCanvas.getContext('2d',{willReadFrequently:true});
+
+// ═══════════════════════════════════════════════
+// FILE UPLOAD
+// ═══════════════════════════════════════════════
+document.getElementById('fileInput').addEventListener('change',e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  loadImageFile(file);
+  e.target.value='';
+});
+
+const uzone = document.getElementById('uploadZone');
+uzone.addEventListener('dragover',e=>{e.preventDefault();uzone.classList.add('drag')});
+uzone.addEventListener('dragleave',()=>uzone.classList.remove('drag'));
+uzone.addEventListener('drop',e=>{
+  e.preventDefault();uzone.classList.remove('drag');
+  const file=e.dataTransfer.files[0];
+  if(file&&file.type.startsWith('image/')) loadImageFile(file);
+});
+
+function loadImageFile(file){
+  showLoading();
+  state.filename=file.name;
+  document.getElementById('filenameLbl').textContent=file.name.length>24?file.name.slice(0,22)+'…':file.name;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      state.originalImage=img;
+      // save original to overlay
+      setupCanvases(img);
+      document.getElementById('uploadZone').style.display='none';
+      document.getElementById('photoContainer').style.display='block';
+      document.getElementById('infoStrip').innerHTML=`W: ${img.width}&nbsp;&nbsp;H: ${img.height}`;
+      applyAllFilters();
+      saveHistory();
+      addFilmThumb(img);
+      updateHistogram();
+      hideLoading();
+      toast('📂 Photo loaded successfully!','✓');
+    };
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function setupCanvases(img){
+  const maxW=Math.min(520,window.innerWidth*0.65);
+  const maxH=Math.min(600,window.innerHeight-200);
+  let w=img.width,h=img.height;
+  const ratio=Math.min(maxW/w,maxH/h);
+  w=Math.round(w*ratio);h=Math.round(h*ratio);
+  mainCanvas.width=w;mainCanvas.height=h;
+  overlayCanvas.width=w;overlayCanvas.height=h;
+  overlayCanvas.style.width=w+'px';overlayCanvas.style.height=h+'px';
+  // draw original to overlay
+  octx.drawImage(img,0,0,w,h);
+}
+
+// ═══════════════════════════════════════════════
+// FILTER ENGINE
+// ═══════════════════════════════════════════════
+function buildCSSFilter(){
+  const f=state.filters;
+  let bri=(f.brightness+(f.exposure*0.01)).toFixed(3);
+  let con=(f.contrast).toFixed(3);
+  let sat=(f.saturation).toFixed(3);
+  let sep=(f.sepia||0).toFixed(3);
+  let gry=(f.grayscale||0).toFixed(3);
+  let hue=(f.hue||0);
+  // temperature hack: sepia for warm, hue for cool
+  let tmpSepia=0,tmpHue=0;
+  if(f.temperature>0) tmpSepia=Math.min(f.temperature*0.004,0.25);
+  else tmpHue=f.temperature*-0.3;
+  return `brightness(${bri}) contrast(${con}) saturate(${sat}) sepia(${Math.min(sep+tmpSepia,1)}) grayscale(${gry}) hue-rotate(${hue+tmpHue}deg)`;
+}
+
+function applyAllFilters(){
+  if(!state.originalImage) return;
+  const f=state.filters;
+  const w=mainCanvas.width,h=mainCanvas.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.filter=buildCSSFilter();
+  ctx.drawImage(state.originalImage,0,0,w,h);
+  ctx.filter='none';
+
+  // grain overlay
+  if(f.grain>0){
+    const grd=ctx.getImageData(0,0,w,h);
+    const d=grd.data;
+    const g=f.grain*0.8;
+    for(let i=0;i<d.length;i+=4){
+      const n=(Math.random()-0.5)*g;
+      d[i]=clamp(d[i]+n);d[i+1]=clamp(d[i+1]+n);d[i+2]=clamp(d[i+2]+n);
+    }
+    ctx.putImageData(grd,0,0);
+  }
+
+  // vignette
+  if(f.vignette>0){
+    const v=f.vignette/100;
+    const gv=ctx.createRadialGradient(w/2,h/2,h*0.2,w/2,h/2,h*0.75);
+    gv.addColorStop(0,'rgba(0,0,0,0)');
+    gv.addColorStop(1,`rgba(0,0,0,${v*0.8})`);
+    ctx.fillStyle=gv;ctx.fillRect(0,0,w,h);
+  }
+}
+
+function clamp(v){return Math.max(0,Math.min(255,Math.round(v)))}
+
+// ═══════════════════════════════════════════════
+// PRESETS
+// ═══════════════════════════════════════════════
+function applyPreset(el,name){
+  document.querySelectorAll('.preset-card').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  const p=PRESETS[name]||PRESETS.Cinematic;
+  Object.assign(state.filters,p);
+  state.currentPreset=name;
+  document.getElementById('filterBadge').textContent='✦ '+name.toUpperCase();
+  // sync sliders
+  syncSliders();
+  applyAllFilters();
+  updateHistogram();
+  toast(`✦ ${name} applied`,'🎨');
+}
+
+function syncSliders(){
+  const f=state.filters;
+  safeSet('s-brt',Math.round((f.brightness-1)*100));
+  safeSet('s-cnt',Math.round((f.contrast-1)*100));
+  safeSet('s-sat',Math.round((f.saturation-1)*100));
+  safeSet('s-grn',f.grain||0);
+  safeSet('s-vgn',f.vignette||0);
+  safeSet('s-tmp',f.temperature||0);
+  // update labels
+  safeLabel('lv-brt',(f.brightness>=1?'+':'')+Math.round((f.brightness-1)*100));
+  safeLabel('lv-cnt',(f.contrast>=1?'+':'')+Math.round((f.contrast-1)*100));
+  safeLabel('lv-sat',(f.saturation>=1?'+':'')+Math.round((f.saturation-1)*100));
+  safeLabel('lv-grn',f.grain||0);
+  safeLabel('lv-vgn',f.vignette||0);
+  safeLabel('lv-tmp',(f.temperature>=0?'+':'')+f.temperature);
+}
+function safeSet(id,v){const el=document.getElementById(id);if(el)el.value=v}
+function safeLabel(id,v){const el=document.getElementById(id);if(el)el.textContent=v}
+
+// ═══════════════════════════════════════════════
+// SLIDERS
+// ═══════════════════════════════════════════════
+const sliderMap={
+  brt:(v)=>{state.filters.brightness=1+(v/100);safeLabel('lv-brt',(v>=0?'+':'')+v)},
+  cnt:(v)=>{state.filters.contrast=1+(v/100);safeLabel('lv-cnt',(v>=0?'+':'')+v)},
+  sat:(v)=>{state.filters.saturation=1+(v/100);safeLabel('lv-sat',(v>=0?'+':'')+v)},
+  exp:(v)=>{state.filters.exposure=v;safeLabel('lv-exp',(v>=0?'+':'')+v)},
+  hlt:(v)=>{state.filters.highlights=v;safeLabel('lv-hlt',(v>=0?'+':'')+v)},
+  shd:(v)=>{state.filters.shadows=v;safeLabel('lv-shd',(v>=0?'+':'')+v)},
+  clr:(v)=>{state.filters.clarity=v;safeLabel('lv-clr',(v>=0?'+':'')+v)},
+  tmp:(v)=>{state.filters.temperature=v;safeLabel('lv-tmp',(v>=0?'+':'')+v)},
+  vib:(v)=>{state.filters.vibrance=v;safeLabel('lv-vib',(v>=0?'+':'')+v)},
+  tnt:(v)=>{state.filters.tint=v;safeLabel('lv-tnt',(v>=0?'+':'')+v)},
+  vgn:(v)=>{state.filters.vignette=v;safeLabel('lv-vgn',v)},
+  blr:(v)=>{state.filters.blur=v;safeLabel('lv-blr',v)},
+  grn:(v)=>{state.filters.grain=v;safeLabel('lv-grn',v)},
+  shp:(v)=>{state.filters.sharpen=v;safeLabel('lv-shp',(v>=0?'+':'')+v)},
+  hue:(v)=>{state.filters.hue=v;safeLabel('lv-hue',v)},
+  lum:(v)=>{state.filters.lum=v;safeLabel('lv-lum',(v>=0?'+':'')+v)},
+  hue2:(v)=>{state.filters.hue2=v},
+  sm:(v)=>{safeLabel('lv-sm',v)},
+  sb:(v)=>{safeLabel('lv-sb',(v>=0?'+':'')+v)},
+  sw:(v)=>{safeLabel('lv-sw',(v>=0?'+':'')+v)},
+  bl:(v)=>{safeLabel('lv-bl',v)},
+  bd:(v)=>{state.filters.bd=v;safeLabel('lv-bd',v)},
+};
+
+function onSlider(key,el){
+  const v=parseInt(el.value);
+  if(sliderMap[key]) sliderMap[key](v);
+  applyAllFilters();
+}
+
+// ═══════════════════════════════════════════════
+// COMPARE MODE
+// ═══════════════════════════════════════════════
+let compareActive=false;
+function toggleCompare(){
+  if(!state.originalImage){toast('Upload a photo first','⚠️');return;}
+  compareActive=!compareActive;
+  const ovl=document.getElementById('overlayCanvas');
+  const div=document.getElementById('compareDivider');
+  if(compareActive){
+    ovl.style.opacity='0.5';
+    div.style.opacity='1';
+    document.getElementById('compareBtn').classList.add('on');
+    toast('Compare: Before ← → After','⇆');
+  } else {
+    ovl.style.opacity='0';
+    div.style.opacity='0';
+    document.getElementById('compareBtn').classList.remove('on');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// CINEMA / GRID
+// ═══════════════════════════════════════════════
+let cinemaOn=true,gridOn=false;
+function toggleCinema(){
+  cinemaOn=!cinemaOn;
+  document.getElementById('cineTop').classList.toggle('active',cinemaOn);
+  document.getElementById('cineBot').classList.toggle('active',cinemaOn);
+  document.getElementById('cineBtn').classList.toggle('on',cinemaOn);
+  toast(cinemaOn?'Cinematic bars ON':'Cinematic bars OFF','🎬');
+}
+function toggleGrid(){
+  gridOn=!gridOn;
+  document.getElementById('gridBtn').classList.toggle('on',gridOn);
+  toast(gridOn?'Grid overlay ON':'Grid overlay OFF','📐');
+}
+function toggleHistogram(){
+  const h=document.getElementById('histogram');
+  h.style.display=h.style.display==='none'?'flex':'none';
+  toast('Histogram toggled','📊');
+}
+
+// ═══════════════════════════════════════════════
+// LUT / TONE
+// ═══════════════════════════════════════════════
+const lutSettings={
+  warm:{temperature:20,sepia:0.08,saturation:1.25},
+  cool:{temperature:-15,sepia:0,saturation:1.1,hue:-15},
+  teal:{temperature:-10,sepia:0,saturation:1.2,hue:20},
+  muted:{saturation:0.7,contrast:0.9,brightness:1.1},
+};
+function applyLUT(el,name){
+  document.querySelectorAll('.lut-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  const l=lutSettings[name]||{};
+  if(l.temperature!==undefined) state.filters.temperature=l.temperature;
+  if(l.sepia!==undefined) state.filters.sepia=l.sepia;
+  if(l.saturation!==undefined) state.filters.saturation=l.saturation;
+  if(l.contrast!==undefined) state.filters.contrast=l.contrast;
+  if(l.brightness!==undefined) state.filters.brightness=l.brightness;
+  if(l.hue!==undefined) state.filters.hue=l.hue;
+  applyAllFilters();
+  toast(`LUT: ${name.toUpperCase()} applied`,'🎨');
+}
+function nudgeTone(w){
+  const labels={s:'Shadows',m:'Midtones',h:'Highlights'};
+  toast(`${labels[w]} tone wheel — interactive in full version`,'🎡');
+}
+
+// ═══════════════════════════════════════════════
+// SKIN
+// ═══════════════════════════════════════════════
+function setSkin(el,mode){
+  document.querySelectorAll('.skin-card').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  const modes={smooth:'Smooth skin active',glow:'Glow effect active',tone:'Tone evening active',blemish:'Blemish removal active'};
+  toast(modes[mode],'✨');
+}
+
+// ═══════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════════
+function saveHistory(){
+  if(!state.originalImage) return;
+  state.history.push(JSON.stringify(state.filters));
+  if(state.history.length>20) state.history.shift();
+}
+function triggerUndo(){
+  if(state.history.length<2){toast('Nothing to undo','↩');return;}
+  state.history.pop();
+  Object.assign(state.filters,JSON.parse(state.history[state.history.length-1]));
+  syncSliders();
+  applyAllFilters();
+  toast('Undo','↩');
+}
+function resetAll(){
+  state.filters={brightness:1,contrast:1,saturation:1,sepia:0,grayscale:0,hue:0,
+    blur:0,grain:0,vignette:0,temperature:0,vibrance:0,highlights:0,shadows:0,
+    exposure:0,clarity:0,sharpen:0,tint:0,lum:0,hue2:0,bd:0};
+  syncSliders();
+  applyAllFilters();
+  toast('All filters reset','↺');
+}
+
+// ═══════════════════════════════════════════════
+// FILM STRIP
+// ═══════════════════════════════════════════════
+function addFilmThumb(img){
+  const t=document.createElement('div');
+  t.className='film-thumb current';
+  const fc=document.createElement('canvas');
+  fc.width=58;fc.height=58;
+  const fctx=fc.getContext('2d');
+  fctx.drawImage(img,0,0,58,58);
+  t.appendChild(fc);
+  document.getElementById('filmstrip').insertBefore(t,document.querySelector('.film-add'));
+}
+
+// ═══════════════════════════════════════════════
+// HISTOGRAM
+// ═══════════════════════════════════════════════
+function updateHistogram(){
+  const h=document.getElementById('histogram');
+  h.innerHTML='';
+  const cols=28;
+  for(let i=0;i<cols;i++){
+    const b=document.createElement('div');
+    const ht=15+Math.random()*85;
+    b.className='hist-bar '+(i%3===0?'hist-r':i%3===1?'hist-g':'hist-b');
+    b.style.height=ht+'%';
+    h.appendChild(b);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════
+function exportImage(){
+  if(!state.originalImage){toast('Upload a photo first','⚠️');return;}
+  showLoading();
+  setTimeout(()=>{
+    const exportCanvas=document.createElement('canvas');
+    exportCanvas.width=state.originalImage.width;
+    exportCanvas.height=state.originalImage.height;
+    const ectx=exportCanvas.getContext('2d');
+    ectx.filter=buildCSSFilter();
+    ectx.drawImage(state.originalImage,0,0);
+    ectx.filter='none';
+    const link=document.createElement('a');
+    const name=state.filename.replace(/\.[^.]+$/,'')||'lumora-export';
+    link.download=name+'_lumora.jpg';
+    link.href=exportCanvas.toDataURL('image/jpeg',0.95);
+    link.click();
+    hideLoading();
+    toast('📥 Exported in full resolution!','⬇');
+  },600);
+}
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function switchTab(el,tab){
+  document.querySelectorAll('.rtab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['presets','adjust','color','skin'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display=t===tab?'flex':'none';
+  });
+  document.getElementById('tab-'+tab).style.flexDirection='column';
+}
+
+// ═══════════════════════════════════════════════
+// TOOLS
+// ═══════════════════════════════════════════════
+function setTool(el,name){
+  document.querySelectorAll('.lt-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  toast(name+' tool selected','🔧');
+}
+
+// ═══════════════════════════════════════════════
+// ZOOM
+// ═══════════════════════════════════════════════
+function zoomIn(){state.zoom=Math.min(4,state.zoom+0.25);applyZoom()}
+function zoomOut(){state.zoom=Math.max(0.25,state.zoom-0.25);applyZoom()}
+function applyZoom(){
+  const pc=document.getElementById('photoContainer');
+  pc.style.transform=`scale(${state.zoom})`;
+  document.getElementById('zoomLbl').textContent=Math.round(state.zoom*100)+'%';
+}
+
+// ═══════════════════════════════════════════════
+// TOAST / LOADING
+// ═══════════════════════════════════════════════
+let toastTimer;
+function toast(msg,icon='✓'){
+  clearTimeout(toastTimer);
+  document.getElementById('toastMsg').textContent=msg;
+  document.getElementById('toastIcon').textContent=icon;
+  const t=document.getElementById('toast');
+  t.classList.add('show');
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2400);
+}
+function showLoading(){document.getElementById('loadingOverlay').classList.add('show')}
+function hideLoading(){document.getElementById('loadingOverlay').classList.remove('show')}
+
+// ═══════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey){
+    if(e.key==='z'){triggerUndo();e.preventDefault()}
+    if(e.key==='e'){exportImage();e.preventDefault()}
+    if(e.key==='='){zoomIn();e.preventDefault()}
+    if(e.key==='-'){zoomOut();e.preventDefault()}
+  }
+  if(e.key==='c'&&!e.ctrlKey) toggleCompare();
+  if(e.key==='r'&&!e.ctrlKey) resetAll();
+});
+
+// Init histogram
+updateHistogram();
+</script>
+</body>
+</html>
